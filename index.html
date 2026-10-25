@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PulseFit • Твой Трекер</title>
+  
+  <!-- Apple PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PulseFit">
+  <meta name="theme-color" content="#090D16">
+
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              400: '#38bdf8',
+              500: '#0284c7',
+              600: '#0369a1',
+            },
+            dark: {
+              card: '#111726',
+              bg: '#080C14',
+              border: '#1E293B',
+              hover: '#182238'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      box-sizing: border-box;
+    }
+    input, textarea {
+      user-select: text;
+    }
+    body {
+      background-color: #080C14;
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .glass {
+      background: rgba(17, 23, 38, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased text-slate-100">
+
+  <!-- Header Section -->
+  <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between border-b border-slate-800/80">
+    <div class="flex items-center space-x-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+        <i data-lucide="flame" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-tight leading-none text-white">PulseFit</h1>
+        <p class="text-[11px] text-slate-400 mt-0.5" id="headerDateString">Сегодня, ...</p>
+      </div>
+    </div>
+    
+    <div class="flex items-center space-x-2">
+      <button onclick="openCheckInModal(getTodayKey())" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30 active:scale-95 transition-all">
+        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+        <span>Отчет 22:00</span>
+      </button>
+      <button onclick="openPwaHelp()" class="p-2 rounded-full text-slate-400 hover:text-white active:scale-95">
+        <i data-lucide="share-2" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main class="flex-1 w-full max-w-lg mx-auto p-4 pb-28 hide-scrollbar overflow-y-auto">
+    
+    <!-- TAB 1: TODAY VIEW -->
+    <section id="tab-today" class="space-y-4">
+      
+      <!-- iOS PWA Banner -->
+      <div id="iosInstallBanner" class="hidden relative overflow-hidden rounded-2xl p-3.5 bg-gradient-to-r from-sky-950/70 to-slate-900 border border-sky-500/20">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="p-2 rounded-xl bg-sky-500/20 text-sky-400">
+              <i data-lucide="smartphone" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-white">Установи как приложение на iPhone</p>
+              <p class="text-[11px] text-slate-400">Нажми <span class="text-sky-300">«Поделиться»</span> → <span class="text-sky-300">«На экран „Домой“»</span></p>
+            </div>
+          </div>
+          <button onclick="dismissBanner()" class="text-slate-400 p-1 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Daily Workout Card -->
+      <div id="todayCardContainer"></div>
+
+      <!-- Quick 12:00 / 22:00 Notification Info Card -->
+      <div class="rounded-2xl glass p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <div class="p-1.5 rounded-lg bg-indigo-500/15 text-indigo-400">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            </div>
+            <h2 class="text-xs font-bold text-slate-200">Авто-расписание уведомлений</h2>
+          </div>
+          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">iOS Ready</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80">
+            <div class="flex items-center justify-between text-slate-400 mb-1">
+              <span class="font-medium text-[11px]">12:00 День</span>
+              <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>
+            </div>
+            <p class="text-[11px] text-slate-300 font-semibold leading-tight">План тренировки</p>
+            <p class="text-[10px] text-slate-500 mt-1">Оповещение о группе мышц</p>
+            <button onclick="simulateNotification('12:00')" class="mt-2 w-full py-1.5 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 active:scale-95 transition-all">
+              Проверить 12:00
+            </button>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80">
+            <div class="flex items-center justify-between text-slate-400 mb-1">
+              <span class="font-medium text-[11px]">22:00 Вечер</span>
+              <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-400"></i>
+            </div>
+            <p class="text-[11px] text-slate-300 font-semibold leading-tight">Опрос статуса</p>
+            <p class="text-[10px] text-slate-500 mt-1">Сходил ли ты сегодня?</p>
+            <button onclick="simulateNotification('22:00')" class="mt-2 w-full py-1.5 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 active:scale-95 transition-all">
+              Проверить 22:00
+            </button>
+          </div>
+        </div>
+
+        <button onclick="requestNotificationPermission()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 font-semibold text-xs text-white shadow-md shadow-sky-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5">
+          <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+          <span>Включить Push-уведомления</span>
+        </button>
+      </div>
+
+      <!-- Quick 3-Day Upcoming Preview -->
+      <div class="rounded-2xl glass p-4 space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ближайшие дни</h2>
+        <div id="upcomingDaysList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CALENDAR & ARCHIVE -->
+    <section id="tab-calendar" class="space-y-4 hidden">
+      <!-- Month Selector Header -->
+      <div class="rounded-2xl glass p-4">
+        <div class="flex items-center justify-between mb-4">
+          <button onclick="changeMonth(-1)" class="p-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-200 active:scale-95">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <div class="text-center">
+            <h2 id="calendarMonthTitle" class="text-base font-bold text-white capitalize">Октябрь 2026</h2>
+            <p class="text-[11px] text-slate-400">Кликни на любой день для изменения</p>
+          </div>
+          <button onclick="changeMonth(1)" class="p-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-200 active:scale-95">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Days of Week Header -->
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-xs"></div>
+
+        <!-- Calendar Legend -->
+        <div class="mt-4 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-[10px] text-slate-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-emerald-600 border border-emerald-400"></span>
+            <span>Сходил (зеленый)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-rose-600 border border-rose-400"></span>
+            <span>Пропуск (сгорела)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-sky-950/70 border border-sky-500/50"></span>
+            <span>План (💪/🦵/🏋️)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-md bg-slate-900 border border-slate-800"></span>
+            <span>Отдых 💤</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Month Statistics Summary -->
+      <div id="monthStatsCard" class="rounded-2xl glass p-4 space-y-3"></div>
+
+      <!-- Month Detailed Workouts Feed -->
+      <div class="rounded-2xl glass p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Журнал за месяц</h2>
+          <span id="monthLogsCount" class="text-xs text-sky-400 font-semibold">0 записей</span>
+        </div>
+        <div id="monthLogsList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS & CYCLE -->
+    <section id="tab-settings" class="space-y-4 hidden">
+      <div class="rounded-2xl glass p-4 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-xl bg-purple-500/10 text-purple-400">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-white">Параметры цикла</h2>
+            <p class="text-xs text-slate-400">Логика чередования и точка старта</p>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-2 text-xs">
+          <div>
+            <label class="block text-slate-300 font-medium mb-1.5">Дата старта цикла (День 1):</label>
+            <input type="date" id="cycleStartDateInput" onchange="saveNewStartDate(this.value)" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-500 text-sm">
+            <p class="text-[11px] text-slate-500 mt-1">От этой даты рассчитывается чередование тренировок через день.</p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-900/50 border border-slate-800 text-[11px] space-y-1.5">
+            <p class="font-semibold text-slate-300">Базовая последовательность:</p>
+            <p class="text-slate-400">1. <span class="text-emerald-400 font-medium">🍃 Разгрузочная — Руки</span></p>
+            <p class="text-slate-400">2. <span class="text-amber-400 font-medium">⚡ Рабочая — Ноги</span></p>
+            <p class="text-slate-400">3. <span class="text-emerald-400 font-medium">🍃 Разгрузочная — Грудь</span></p>
+            <p class="text-slate-400">4. <span class="text-amber-400 font-medium">⚡ Рабочая — Руки</span></p>
+            <p class="text-slate-400">5. <span class="text-emerald-400 font-medium">🍃 Разгрузочная — Ноги</span></p>
+            <p class="text-slate-400">6. <span class="text-amber-400 font-medium">⚡ Рабочая — Грудь</span></p>
+            <p class="text-slate-500 pt-1 text-[10px] leading-relaxed">
+              * Тренировки идут строго через день. При пропуске тренировка сгорает.<br>
+              * Ручная замена конкретного дня в календаре не сдвигает и не ломает общий цикл остальных дней!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl glass p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Резервное копирование</h2>
+        <p class="text-xs text-slate-400">Все данные сохраняются локально на твоем устройстве.</p>
+        
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="exportData()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Экспорт JSON</span>
+          </button>
+          <button onclick="resetAllData()" class="py-2.5 px-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Сброс данных</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- iOS Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 glass border-t border-slate-800/80 px-6 py-2.5">
+    <div class="max-w-lg mx-auto flex items-center justify-around">
+      <button onclick="switchTab('today')" id="nav-today" class="flex flex-col items-center gap-1 py-1 text-sky-400 transition-colors">
+        <i data-lucide="calendar" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Сегодня</span>
+      </button>
+
+      <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-1 py-1 text-slate-400 hover:text-slate-200 transition-colors">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Календарь</span>
+      </button>
+
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 py-1 text-slate-400 hover:text-slate-200 transition-colors">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Настройки</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: Manage Any Calendar Day / Evening Check-in -->
+  <div id="checkInModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto hide-scrollbar">
+      
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div>
+          <span class="text-[10px] font-bold text-sky-400 tracking-wider uppercase" id="modalSubHeader">Настройка дня</span>
+          <h3 id="modalDateTitle" class="text-sm font-bold text-white">Дата</h3>
+        </div>
+        <button onclick="closeCheckInModal()" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Manual Workout Override / Selection -->
+      <div class="space-y-2 p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-bold text-slate-300">Тренировка на этот день:</label>
+          <span id="customBadgeNotice" class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 hidden">Своя замена</span>
+        </div>
+        
+        <div class="grid grid-cols-4 gap-1.5 text-xs">
+          <button type="button" onclick="selectMuscleOverride('Руки')" id="mBtn-Руки" class="muscle-opt py-2 px-1 rounded-xl bg-slate-900 border border-slate-700/80 text-center font-medium active:scale-95">
+            💪 Руки
+          </button>
+          <button type="button" onclick="selectMuscleOverride('Ноги')" id="mBtn-Ноги" class="muscle-opt py-2 px-1 rounded-xl bg-slate-900 border border-slate-700/80 text-center font-medium active:scale-95">
+            🦵 Ноги
+          </button>
+          <button type="button" onclick="selectMuscleOverride('Грудь')" id="mBtn-Грудь" class="muscle-opt py-2 px-1 rounded-xl bg-slate-900 border border-slate-700/80 text-center font-medium active:scale-95">
+            🏋️ Грудь
+          </button>
+          <button type="button" onclick="selectMuscleOverride('Отдых')" id="mBtn-Отдых" class="muscle-opt py-2 px-1 rounded-xl bg-slate-900 border border-slate-700/80 text-center font-medium text-slate-400 active:scale-95">
+            💤 Отдых
+          </button>
+        </div>
+
+        <div id="loadTypeBlock" class="grid grid-cols-2 gap-2 pt-1 text-xs">
+          <button type="button" onclick="selectLoadTypeOverride('Рабочая')" id="loadBtn-Рабочая" class="load-opt py-2 px-2 rounded-xl bg-slate-900 border border-slate-700/80 text-center font-semibold text-amber-400 active:scale-95">
+            ⚡ Рабочая
+          </button>
+          <button type="button" onclick="selectLoadTypeOverride('Разгрузочная')" id="loadBtn-Разгрузочная" class="load-opt py-2 px-2 rounded-xl bg-slate-900 border border-slate-700/80 text-center font-semibold text-emerald-400 active:scale-95">
+            🍃 Разгрузочная
+          </button>
+        </div>
+        <p class="text-[10px] text-slate-500 pt-0.5">* Замена дня локальна и не меняет расписание других дней.</p>
+      </div>
+
+      <!-- Status Selection: Completed vs Missed -->
+      <div class="space-y-2">
+        <label class="text-[11px] font-bold text-slate-300">Статус посещения:</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="selectCheckInStatus(true)" id="btnChoiceYes" class="py-3 px-2 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-emerald-500 font-bold text-xs text-slate-200 flex flex-col items-center gap-1 transition-all">
+            <span class="text-xl">💪</span>
+            <span>Да, сходил! (Зеленый)</span>
+          </button>
+
+          <button type="button" onclick="selectCheckInStatus(false)" id="btnChoiceNo" class="py-3 px-2 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-rose-500 font-bold text-xs text-slate-200 flex flex-col items-center gap-1 transition-all">
+            <span class="text-xl">❌</span>
+            <span>Пропустил (Красный)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Extra Note for completed -->
+      <div id="blockCompletedDetails" class="hidden space-y-1.5">
+        <label class="block text-xs font-semibold text-slate-300">Заметка / рабочий вес (опционально):</label>
+        <input type="text" id="completedNotesInput" placeholder="Жим 90х5, супер самочувствие..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+      </div>
+
+      <!-- Reason Badges for Missed -->
+      <div id="blockMissedReasons" class="hidden space-y-2">
+        <label class="block text-xs font-semibold text-rose-300">Причина пропуска (тренировка сгорает):</label>
+        
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button type="button" onclick="setQuickReason('Усталость / Работа')" class="reason-badge py-2 px-2 rounded-xl bg-slate-950 border border-slate-800 text-left text-slate-300 hover:border-rose-500/60 truncate">
+            😴 Усталость / Работа
+          </button>
+          <button type="button" onclick="setQuickReason('Болезнь / Травма')" class="reason-badge py-2 px-2 rounded-xl bg-slate-950 border border-slate-800 text-left text-slate-300 hover:border-rose-500/60 truncate">
+            🤒 Болезнь / Травма
+          </button>
+          <button type="button" onclick="setQuickReason('Лень / Нет сил')" class="reason-badge py-2 px-2 rounded-xl bg-slate-950 border border-slate-800 text-left text-slate-300 hover:border-rose-500/60 truncate">
+            🛋️ Лень / Нет сил
+          </button>
+          <button type="button" onclick="setQuickReason('Форс-мажор / Дела')" class="reason-badge py-2 px-2 rounded-xl bg-slate-950 border border-slate-800 text-left text-slate-300 hover:border-rose-500/60 truncate">
+            ⚡ Форс-мажор
+          </button>
+        </div>
+
+        <input type="text" id="customReasonInput" placeholder="Или своя причина..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500">
+      </div>
+
+      <!-- Action Buttons: Save & Reset/Clear Day -->
+      <div class="pt-2 space-y-2">
+        <button id="saveCheckInBtn" onclick="saveCheckInEntry()" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs transition-all shadow-lg shadow-sky-500/25 active:scale-98">
+          Сохранить изменения
+        </button>
+
+        <button type="button" onclick="clearDaySelection()" id="clearDayBtn" class="w-full py-2.5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-rose-300 font-semibold text-xs border border-slate-700/60 active:scale-98 transition-all flex items-center justify-center gap-1.5">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Снять выбор / Сбросить этот день</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal: iOS Installation Instructions -->
+  <div id="pwaHelpModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="apple" class="w-5 h-5 text-white"></i>
+          <h3 class="text-sm font-bold text-white">Как установить на iPhone</h3>
+        </div>
+        <button onclick="closePwaHelp()" class="p-1 rounded-full text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      
+      <ol class="space-y-3 text-xs text-slate-300 list-decimal list-inside">
+        <li class="leading-relaxed">Открой в <span class="font-bold text-sky-400">Safari</span>.</li>
+        <li class="leading-relaxed">Нажми снизу кнопку <span class="font-bold text-sky-400">«Поделиться»</span> (квадрат со стрелкой).</li>
+        <li class="leading-relaxed">Выбери пункт <span class="font-bold text-sky-400">«На экран „Домой“»</span>.</li>
+        <li class="leading-relaxed">Нажми <span class="font-bold text-sky-400">«Добавить»</span>. Приложение запустится без адресов и кнопок Safari!</li>
+      </ol>
+
+      <button onclick="closePwaHelp()" class="w-full py-2.5 rounded-xl bg-sky-500 font-bold text-xs text-white">
+        Понятно
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 inset-x-4 max-w-sm mx-auto z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4 rounded-2xl glass p-3 border border-sky-500/30 shadow-2xl flex items-center gap-3">
+    <div id="toastIcon" class="p-2 rounded-xl bg-sky-500/20 text-sky-400">
+      <i data-lucide="bell" class="w-4 h-4"></i>
+    </div>
+    <div class="flex-1">
+      <p id="toastTitle" class="text-xs font-bold text-white">Уведомление</p>
+      <p id="toastBody" class="text-[11px] text-slate-300 leading-snug">Текст</p>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. DATA STRUCTURE & STATE
+       ========================================================================== */
+    const STORAGE_KEY_LOGS = 'pulsefit_logs_v2';
+    const STORAGE_KEY_OVERRIDES = 'pulsefit_overrides_v2';
+    const STORAGE_KEY_START = 'pulsefit_start_date_v2';
+
+    // 6-step repeating baseline cycle
+    const WORKOUT_CYCLE = [
+      { id: 0, muscle: 'Руки', icon: '💪', type: 'Разгрузочная', typeCode: 'разгр', typeIcon: '🍃', color: 'from-emerald-500/20 to-teal-500/10', border: 'border-emerald-500/40' },
+      { id: 1, muscle: 'Ноги', icon: '🦵', type: 'Рабочая',      typeCode: 'раб',   typeIcon: '⚡', color: 'from-amber-500/20 to-orange-500/10', border: 'border-amber-500/40' },
+      { id: 2, muscle: 'Грудь', icon: '🏋️', type: 'Разгрузочная', typeCode: 'разгр', typeIcon: '🍃', color: 'from-teal-500/20 to-sky-500/10',   border: 'border-teal-500/40' },
+      { id: 3, muscle: 'Руки', icon: '💪', type: 'Рабочая',      typeCode: 'раб',   typeIcon: '⚡', color: 'from-amber-500/20 to-rose-500/10',   border: 'border-amber-500/40' },
+      { id: 4, muscle: 'Ноги', icon: '🦵', type: 'Разгрузочная', typeCode: 'разгр', typeIcon: '🍃', color: 'from-emerald-500/20 to-cyan-500/10', border: 'border-emerald-500/40' },
+      { id: 5, muscle: 'Грудь', icon: '🏋️', type: 'Рабочая',      typeCode: 'раб',   typeIcon: '⚡', color: 'from-orange-500/20 to-red-500/10',   border: 'border-orange-500/40' }
+    ];
+
+    const MUSCLE_ICONS = {
+      'Руки': '💪',
+      'Ноги': '🦵',
+      'Грудь': '🏋️',
+      'Отдых': '💤'
+    };
+
+    let startDate = localStorage.getItem(STORAGE_KEY_START);
+    if (!startDate) {
+      startDate = formatDateKey(new Date());
+      localStorage.setItem(STORAGE_KEY_START, startDate);
+    }
+
+    // Daily user completions/skips
+    let logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '{}');
+
+    // Manual day customizations: { 'YYYY-MM-DD': { muscle: 'Руки'|'Ноги'|'Грудь'|'Отдых', type: 'Рабочая'|'Разгрузочная' } }
+    let overrides = JSON.parse(localStorage.getItem(STORAGE_KEY_OVERRIDES) || '{}');
+
+    // App state
+    let viewingDate = new Date();
+    let currentModalDateKey = null;
+    let modalSelectedStatus = null; // true, false, or null
+    let modalSelectedMuscle = null;
+    let modalSelectedLoad = null;
+
+    /* ==========================================================================
+       2. UTILITIES & CYCLE CALCULATOR
+       ========================================================================== */
+    function formatDateKey(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
+    function parseDateKey(key) {
+      const parts = key.split('-');
+      return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+    }
+
+    function getDifferenceInDays(d1, d2) {
+      const utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+      const utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+      return Math.floor((utc2 - utc1) / (1000 * 60 * 60 * 24));
+    }
+
+    /**
+     * Resolves the plan for a given day:
+     * 1. If user explicitly set an override for this day -> returns override.
+     * 2. Else -> uses alternating automatic cycle (Workout -> Rest -> Workout...)
+     * Overriding a day never modifies the global cycle offset!
+     */
+    function getDayPlan(dateObj) {
+      const key = formatDateKey(dateObj);
+
+      // Check manual override first
+      if (overrides[key]) {
+        const o = overrides[key];
+        if (o.muscle === 'Отдых') {
+          return { isRest: true, isCustom: true, workout: null };
+        }
+        return {
+          isRest: false,
+          isCustom: true,
+          workout: {
+            muscle: o.muscle,
+            icon: MUSCLE_ICONS[o.muscle] || '🏋️',
+            type: o.type || 'Рабочая',
+            typeCode: o.type === 'Разгрузочная' ? 'разгр' : 'раб',
+            typeIcon: o.type === 'Разгрузочная' ? '🍃' : '⚡',
+            color: o.type === 'Разгрузочная' ? 'from-emerald-500/20 to-teal-500/10' : 'from-amber-500/20 to-orange-500/10',
+            border: o.type === 'Разгрузочная' ? 'border-emerald-500/40' : 'border-amber-500/40'
+          }
+        };
+      }
+
+      // Automatic cyclic calculation
+      const start = parseDateKey(startDate);
+      const diff = getDifferenceInDays(start, dateObj);
+
+      if (diff < 0) {
+        return { isRest: true, isBeforeStart: true, workout: null, isCustom: false };
+      }
+
+      if (diff % 2 === 0) {
+        const workoutIndex = Math.floor(diff / 2) % WORKOUT_CYCLE.length;
+        return {
+          isRest: false,
+          workoutIndex,
+          workout: WORKOUT_CYCLE[workoutIndex],
+          isCustom: false
+        };
+      } else {
+        return {
+          isRest: true,
+          workoutIndex: null,
+          workout: null,
+          isCustom: false
+        };
+      }
+    }
+
+    /* ==========================================================================
+       3. VIEW RENDERING
+       ========================================================================== */
+    function renderApp() {
+      renderHeader();
+      renderTodayView();
+      renderCalendar();
+      renderMonthStats();
+      lucide.createIcons();
+    }
+
+    function renderHeader() {
+      const now = new Date();
+      const options = { weekday: 'short', day: 'numeric', month: 'long' };
+      const formatted = now.toLocaleDateString('ru-RU', options);
+      const headerDateEl = document.getElementById('headerDateString');
+      if (headerDateEl) {
+        headerDateEl.textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+      }
+    }
+
+    function renderTodayView() {
+      const container = document.getElementById('todayCardContainer');
+      const today = new Date();
+      const todayKey = getTodayKey();
+      const plan = getDayPlan(today);
+      const log = logs[todayKey];
+
+      let cardHtml = '';
+
+      if (plan.isRest) {
+        cardHtml = `
+          <div class="relative overflow-hidden rounded-3xl glass p-5 border border-slate-800/80 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">
+                День отдыха 💤
+              </span>
+              ${plan.isCustom ? '<span class="text-[10px] text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20">Назначен вручную</span>' : '<span class="text-xs text-slate-500">По циклу</span>'}
+            </div>
+            
+            <div class="flex items-center gap-4 my-2">
+              <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                <i data-lucide="coffee" class="w-7 h-7"></i>
+              </div>
+              <div>
+                <h3 class="text-xl font-bold text-white">Восстановление</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Сегодня нет плановой тренировки. Отдыхай и набирайся сил!</p>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+              <button onclick="openCheckInModal('${todayKey}')" class="text-sky-400 hover:text-sky-300 font-medium">
+                Поставить тренировку на сегодня →
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        const w = plan.workout;
+        const isDeload = w.type === 'Разгрузочная';
+        const typeBadgeClass = isDeload 
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' 
+          : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+        let statusBlock = '';
+        if (log) {
+          if (log.status === 'completed') {
+            statusBlock = `
+              <div class="mt-4 p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+                  <div>
+                    <p class="text-xs font-bold text-emerald-300">Тренировка выполнена!</p>
+                    ${log.note ? `<p class="text-[11px] text-emerald-200/80 italic">"${log.note}"</p>` : ''}
+                  </div>
+                </div>
+                <button onclick="openCheckInModal('${todayKey}')" class="text-xs text-emerald-300 underline font-medium">Изменить</button>
+              </div>
+            `;
+          } else if (log.status === 'missed') {
+            statusBlock = `
+              <div class="mt-4 p-3 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="alert-circle" class="w-5 h-5 text-rose-400"></i>
+                  <div>
+                    <p class="text-xs font-bold text-rose-300">Пропущена (сгорела)</p>
+                    <p class="text-[11px] text-rose-200/80">Причина: ${log.reason || 'Не указана'}</p>
+                  </div>
+                </div>
+                <button onclick="openCheckInModal('${todayKey}')" class="text-xs text-rose-300 underline font-medium">Изменить</button>
+              </div>
+            `;
+          }
+        } else {
+          statusBlock = `
+            <div class="mt-4 flex gap-2">
+              <button onclick="openCheckInModal('${todayKey}')" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-90 font-bold text-xs text-white shadow-lg shadow-sky-500/25 active:scale-95 transition-all flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Заполнить отчет дня (22:00)</span>
+              </button>
+            </div>
+          `;
+        }
+
+        cardHtml = `
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-b ${w.color} p-5 border ${w.border} shadow-2xl backdrop-blur-xl">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${typeBadgeClass}">
+                ${w.typeIcon} ${w.type}
+              </span>
+              <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <span class="text-base">${w.icon}</span>
+                Группа: ${w.muscle}
+                ${plan.isCustom ? '<span class="text-[9px] text-sky-300 bg-sky-950 px-1.5 py-0.5 rounded border border-sky-400/30">Своя</span>' : ''}
+              </span>
+            </div>
+
+            <div class="my-3">
+              <h2 class="text-2xl font-black text-white tracking-tight leading-snug">
+                ${w.icon} ${w.muscle} • ${w.type}
+              </h2>
+              <p class="text-xs text-slate-300 mt-1">
+                ${isDeload ? '🍃 Разгрузка: упор на технику, растяжку и восстановление связок.' : '⚡ Рабочая: целевые подходы с боевым весом на гипертрофию!'}
+              </p>
+            </div>
+
+            ${statusBlock}
+          </div>
+        `;
+      }
+
+      container.innerHTML = cardHtml;
+      renderUpcomingDays();
+    }
+
+    function renderUpcomingDays() {
+      const list = document.getElementById('upcomingDaysList');
+      if (!list) return;
+
+      let html = '';
+      for (let i = 1; i <= 3; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        const dayKey = formatDateKey(d);
+        const plan = getDayPlan(d);
+        const dateStr = d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+
+        if (plan.isRest) {
+          html += `
+            <div onclick="openCheckInModal('${dayKey}')" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/50 border border-slate-800 text-xs active:scale-[0.99] cursor-pointer">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+                <span class="font-medium text-slate-300 capitalize">${dateStr}</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-medium">Отдых 💤</span>
+            </div>
+          `;
+        } else {
+          const w = plan.workout;
+          html += `
+            <div onclick="openCheckInModal('${dayKey}')" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-xs active:scale-[0.99] cursor-pointer">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${w.type === 'Рабочая' ? 'bg-amber-400' : 'bg-emerald-400'}"></span>
+                <span class="font-medium text-slate-200 capitalize">${dateStr}</span>
+              </div>
+              <span class="text-[11px] font-semibold text-sky-400">${w.icon} ${w.muscle} • ${w.type}</span>
+            </div>
+          `;
+        }
+      }
+      list.innerHTML = html;
+    }
+
+    /* ==========================================================================
+       4. CALENDAR & ARCHIVE WITH VISUAL ICONS AND FULL FILL
+       ========================================================================== */
+    function changeMonth(delta) {
+      viewingDate.setMonth(viewingDate.getMonth() + delta);
+      renderCalendar();
+      renderMonthStats();
+      lucide.createIcons();
+    }
+
+    function renderCalendar() {
+      const year = viewingDate.getFullYear();
+      const month = viewingDate.getMonth();
+      const monthTitleEl = document.getElementById('calendarMonthTitle');
+      
+      const monthName = viewingDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      monthTitleEl.textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const totalDays = lastDay.getDate();
+
+      // Russian week: Monday=0 ... Sunday=6
+      let startDayOfWeek = firstDay.getDay() - 1;
+      if (startDayOfWeek === -1) startDayOfWeek = 6;
+
+      for (let i = 0; i < startDayOfWeek; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'min-h-[62px] rounded-xl bg-transparent';
+        grid.appendChild(blank);
+      }
+
+      const todayKey = getTodayKey();
+
+      for (let day = 1; day <= totalDays; day++) {
+        const currentDate = new Date(year, month, day);
+        const dayKey = formatDateKey(currentDate);
+        const plan = getDayPlan(currentDate);
+        const log = logs[dayKey];
+        const isToday = dayKey === todayKey;
+
+        const cell = document.createElement('button');
+        cell.onclick = () => openCheckInModal(dayKey);
+        
+        let cellBgClass = '';
+        let innerHtml = '';
+
+        if (log && log.status === 'completed') {
+          // COMPLETED: Solid vibrant green background
+          cellBgClass = 'bg-emerald-600 text-white border border-emerald-400 shadow-md shadow-emerald-950';
+          const icon = plan.workout ? plan.workout.icon : '💪';
+          const label = plan.workout ? plan.workout.muscle : 'Сходил';
+          const loadTag = plan.workout ? (plan.workout.type === 'Разгрузочная' ? '🍃' : '⚡') : '✓';
+
+          innerHtml = `
+            <div class="flex items-center justify-between w-full leading-none mb-1">
+              <span class="text-[10px] font-bold text-emerald-100">${day}</span>
+              <span class="text-[10px] font-extrabold text-emerald-100">✓</span>
+            </div>
+            <div class="flex flex-col items-center justify-center my-auto leading-none">
+              <span class="text-base select-none">${icon}</span>
+              <span class="text-[8px] font-bold tracking-tight text-emerald-50 mt-1 uppercase">${label}</span>
+              <span class="text-[8px] font-medium text-emerald-200 mt-0.5">${loadTag}</span>
+            </div>
+          `;
+        } else if (log && log.status === 'missed') {
+          // MISSED: Solid vibrant red background
+          cellBgClass = 'bg-rose-700 text-white border border-rose-400 shadow-md shadow-rose-950';
+          const icon = plan.workout ? plan.workout.icon : '❌';
+          const label = plan.workout ? plan.workout.muscle : 'Пропуск';
+
+          innerHtml = `
+            <div class="flex items-center justify-between w-full leading-none mb-1">
+              <span class="text-[10px] font-bold text-rose-100">${day}</span>
+              <span class="text-[10px] font-black text-rose-200">✕</span>
+            </div>
+            <div class="flex flex-col items-center justify-center my-auto leading-none opacity-90">
+              <span class="text-base line-through select-none">${icon}</span>
+              <span class="text-[8px] font-bold tracking-tight text-rose-100 mt-1 line-through">${label}</span>
+              <span class="text-[7px] text-rose-200 mt-0.5 truncate max-w-[42px]">${log.reason || 'сгорела'}</span>
+            </div>
+          `;
+        } else if (plan.isRest) {
+          // REST DAY
+          cellBgClass = 'bg-slate-900/40 text-slate-400 border border-slate-800/60 hover:border-slate-700';
+          innerHtml = `
+            <div class="flex items-center justify-between w-full leading-none mb-1">
+              <span class="text-[10px] font-semibold text-slate-500">${day}</span>
+            </div>
+            <div class="flex flex-col items-center justify-center my-auto leading-none opacity-60">
+              <span class="text-sm select-none">💤</span>
+              <span class="text-[8px] font-medium text-slate-400 mt-1">отдых</span>
+            </div>
+          `;
+        } else {
+          // PLANNED WORKOUT (NOT YET RECORDED)
+          const w = plan.workout;
+          const isDeload = w.type === 'Разгрузочная';
+          cellBgClass = isDeload 
+            ? 'bg-emerald-950/30 text-emerald-300 border border-emerald-500/30 hover:border-emerald-400' 
+            : 'bg-amber-950/30 text-amber-300 border border-amber-500/30 hover:border-amber-400';
+
+          innerHtml = `
+            <div class="flex items-center justify-between w-full leading-none mb-1">
+              <span class="text-[10px] font-bold ${isDeload ? 'text-emerald-300' : 'text-amber-300'}">${day}</span>
+              <span class="text-[9px]">${w.typeIcon}</span>
+            </div>
+            <div class="flex flex-col items-center justify-center my-auto leading-none">
+              <span class="text-base select-none">${w.icon}</span>
+              <span class="text-[8px] font-extrabold tracking-tight mt-1 text-slate-200">${w.muscle}</span>
+              <span class="text-[8px] font-medium ${isDeload ? 'text-emerald-400' : 'text-amber-400'} mt-0.5">${w.typeCode}</span>
+            </div>
+          `;
+        }
+
+        cell.className = `min-h-[66px] p-1 rounded-xl flex flex-col justify-between transition-all duration-150 active:scale-95 ${cellBgClass} ${isToday ? 'ring-2 ring-sky-400 ring-offset-2 ring-offset-slate-950' : ''}`;
+        cell.innerHTML = innerHtml;
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderMonthStats() {
+      const year = viewingDate.getFullYear();
+      const month = viewingDate.getMonth();
+      const lastDay = new Date(year, month + 1, 0).getDate();
+
+      let scheduledCount = 0;
+      let completedCount = 0;
+      let missedCount = 0;
+      const reasonsMap = {};
+
+      for (let day = 1; day <= lastDay; day++) {
+        const currentDate = new Date(year, month, day);
+        const dayKey = formatDateKey(currentDate);
+        const plan = getDayPlan(currentDate);
+        const log = logs[dayKey];
+
+        if (!plan.isRest) {
+          scheduledCount++;
+        }
+
+        if (log) {
+          if (log.status === 'completed') {
+            completedCount++;
+          } else if (log.status === 'missed') {
+            missedCount++;
+            const r = log.reason || 'Без причины';
+            reasonsMap[r] = (reasonsMap[r] || 0) + 1;
+          }
+        }
+      }
+
+      const percent = scheduledCount > 0 ? Math.round((completedCount / (completedCount + missedCount || 1)) * 100) : 0;
+      const percentTotal = scheduledCount > 0 ? Math.round((completedCount / scheduledCount) * 100) : 0;
+
+      const statsCard = document.getElementById('monthStatsCard');
+      statsCard.innerHTML = `
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Статистика за месяц</h2>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+            <span class="text-lg font-black text-emerald-400">${completedCount}</span>
+            <p class="text-[10px] text-slate-400 mt-0.5">Сходил</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+            <span class="text-lg font-black text-rose-400">${missedCount}</span>
+            <p class="text-[10px] text-slate-400 mt-0.5">Сгорело</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+            <span class="text-lg font-black text-sky-400">${percent}%</span>
+            <p class="text-[10px] text-slate-400 mt-0.5">Дисциплина</p>
+          </div>
+        </div>
+
+        ${missedCount > 0 ? `
+          <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs">
+            <p class="font-semibold text-rose-300 text-[11px] mb-1">Причины пропусков:</p>
+            <div class="space-y-1 text-[11px] text-slate-300">
+              ${Object.entries(reasonsMap).map(([reason, count]) => `
+                <div class="flex justify-between">
+                  <span>${reason}</span>
+                  <span class="font-bold text-rose-400">${count}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      // Render monthly log list
+      renderMonthLogFeed(year, month);
+    }
+
+    function renderMonthLogFeed(year, month) {
+      const feed = document.getElementById('monthLogsList');
+      const countEl = document.getElementById('monthLogsCount');
+      const lastDay = new Date(year, month + 1, 0).getDate();
+      
+      let items = [];
+      for (let day = 1; day <= lastDay; day++) {
+        const currentDate = new Date(year, month, day);
+        const dayKey = formatDateKey(currentDate);
+        const log = logs[dayKey];
+        const plan = getDayPlan(currentDate);
+
+        if (log || overrides[dayKey]) {
+          items.push({ date: currentDate, dayKey, log, plan });
+        }
+      }
+
+      countEl.textContent = `${items.length} записей`;
+
+      if (items.length === 0) {
+        feed.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Пока нет записей за этот месяц</p>`;
+        return;
+      }
+
+      // Sort descending
+      items.sort((a, b) => b.date - a.date);
+
+      feed.innerHTML = items.map(({ date, dayKey, log, plan }) => {
+        const dateStr = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', weekday: 'short' });
+        const isCompleted = log && log.status === 'completed';
+        const isMissed = log && log.status === 'missed';
+        
+        let statusBadge = '';
+        if (isCompleted) {
+          statusBadge = '<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">Сходил ✓</span>';
+        } else if (isMissed) {
+          statusBadge = '<span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-bold border border-rose-500/30">Сгорела ✕</span>';
+        } else {
+          statusBadge = '<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 text-[10px] font-medium">Без отметки</span>';
+        }
+
+        const workoutDesc = plan.workout 
+          ? `${plan.workout.icon} ${plan.workout.muscle} (${plan.workout.type})` 
+          : '💤 Отдых';
+
+        return `
+          <div onclick="openCheckInModal('${dayKey}')" class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between text-xs active:scale-[0.99] cursor-pointer">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-white capitalize">${dateStr}</span>
+                ${plan.isCustom ? '<span class="text-[8px] bg-sky-950 text-sky-400 px-1 rounded border border-sky-500/30">кастом</span>' : ''}
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">${workoutDesc}</p>
+              ${log && log.reason ? `<p class="text-[10px] text-rose-300 mt-0.5">Причина: ${log.reason}</p>` : ''}
+              ${log && log.note ? `<p class="text-[10px] text-emerald-300 mt-0.5">"${log.note}"</p>` : ''}
+            </div>
+            <div>${statusBadge}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ==========================================================================
+       5. MODAL LOGIC: MANUAL WORKOUT SELECTION & STATUS CHECK-IN
+       ========================================================================== */
+    function openCheckInModal(dayKey) {
+      currentModalDateKey = dayKey;
+      const targetDate = parseDateKey(dayKey);
+      const plan = getDayPlan(targetDate);
+      const log = logs[dayKey];
+      const isOverride = !!overrides[dayKey];
+
+      // Title & Subtitle
+      const dateFormatted = targetDate.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+      document.getElementById('modalDateTitle').textContent = dateFormatted.charAt(0).toUpperCase() + dateFormatted.slice(1);
+      document.getElementById('modalSubHeader').textContent = dayKey === getTodayKey() ? 'Сегодняшний день • Отчет' : 'Редактирование дня';
+
+      const customBadge = document.getElementById('customBadgeNotice');
+      if (isOverride) {
+        customBadge.classList.remove('hidden');
+      } else {
+        customBadge.classList.add('hidden');
+      }
+
+      // Pre-populate muscle & load from current plan
+      if (plan.isRest) {
+        modalSelectedMuscle = 'Отдых';
+        modalSelectedLoad = null;
+      } else {
+        modalSelectedMuscle = plan.workout.muscle;
+        modalSelectedLoad = plan.workout.type;
+      }
+      updateModalMuscleButtons();
+
+      // Pre-populate status
+      if (log) {
+        modalSelectedStatus = log.status === 'completed';
+        document.getElementById('completedNotesInput').value = log.note || '';
+        document.getElementById('customReasonInput').value = log.reason || '';
+      } else {
+        modalSelectedStatus = null;
+        document.getElementById('completedNotesInput').value = '';
+        document.getElementById('customReasonInput').value = '';
+      }
+      updateModalStatusUI();
+
+      // Show modal
+      const modal = document.getElementById('checkInModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeCheckInModal() {
+      const modal = document.getElementById('checkInModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      currentModalDateKey = null;
+    }
+
+    function selectMuscleOverride(muscle) {
+      modalSelectedMuscle = muscle;
+      if (muscle === 'Отдых') {
+        modalSelectedLoad = null;
+      } else if (!modalSelectedLoad) {
+        modalSelectedLoad = 'Рабочая';
+      }
+      updateModalMuscleButtons();
+    }
+
+    function selectLoadTypeOverride(type) {
+      if (modalSelectedMuscle === 'Отдых') return;
+      modalSelectedLoad = type;
+      updateModalMuscleButtons();
+    }
+
+    function updateModalMuscleButtons() {
+      const muscles = ['Руки', 'Ноги', 'Грудь', 'Отдых'];
+      muscles.forEach(m => {
+        const btn = document.getElementById(`mBtn-${m}`);
+        if (!btn) return;
+        if (modalSelectedMuscle === m) {
+          btn.className = 'muscle-opt py-2 px-1 rounded-xl bg-sky-500/20 border-2 border-sky-400 text-center font-bold text-sky-300 scale-[1.02] shadow-sm';
+        } else {
+          btn.className = 'muscle-opt py-2 px-1 rounded-xl bg-slate-900 border border-slate-700/80 text-center font-medium text-slate-300';
+        }
+      });
+
+      const loadBlock = document.getElementById('loadTypeBlock');
+      if (modalSelectedMuscle === 'Отдых') {
+        loadBlock.classList.add('hidden');
+      } else {
+        loadBlock.classList.remove('hidden');
+        ['Рабочая', 'Разгрузочная'].forEach(lt => {
+          const btn = document.getElementById(`loadBtn-${lt}`);
+          if (!btn) return;
+          if (modalSelectedLoad === lt) {
+            btn.className = `load-opt py-2 px-2 rounded-xl bg-slate-800 border-2 ${lt === 'Рабочая' ? 'border-amber-400 text-amber-300' : 'border-emerald-400 text-emerald-300'} font-bold shadow-sm`;
+          } else {
+            btn.className = `load-opt py-2 px-2 rounded-xl bg-slate-900 border border-slate-800 font-medium ${lt === 'Рабочая' ? 'text-amber-500/60' : 'text-emerald-500/60'}`;
+          }
+        });
+      }
+    }
+
+    function selectCheckInStatus(isCompleted) {
+      modalSelectedStatus = isCompleted;
+      updateModalStatusUI();
+    }
+
+    function updateModalStatusUI() {
+      const btnYes = document.getElementById('btnChoiceYes');
+      const btnNo = document.getElementById('btnChoiceNo');
+      const blockCompleted = document.getElementById('blockCompletedDetails');
+      const blockMissed = document.getElementById('blockMissedReasons');
+      const saveBtn = document.getElementById('saveCheckInBtn');
+
+      if (modalSelectedStatus === true) {
+        btnYes.className = 'py-3 px-2 rounded-2xl bg-emerald-600 border-2 border-emerald-400 text-white font-bold text-xs flex flex-col items-center gap-1 shadow-lg shadow-emerald-950 scale-[1.02] transition-all';
+        btnNo.className = 'py-3 px-2 rounded-2xl bg-slate-900 border border-slate-800 text-slate-400 font-medium text-xs flex flex-col items-center gap-1 transition-all opacity-60';
+        blockCompleted.classList.remove('hidden');
+        blockMissed.classList.add('hidden');
+      } else if (modalSelectedStatus === false) {
+        btnNo.className = 'py-3 px-2 rounded-2xl bg-rose-700 border-2 border-rose-400 text-white font-bold text-xs flex flex-col items-center gap-1 shadow-lg shadow-rose-950 scale-[1.02] transition-all';
+        btnYes.className = 'py-3 px-2 rounded-2xl bg-slate-900 border border-slate-800 text-slate-400 font-medium text-xs flex flex-col items-center gap-1 transition-all opacity-60';
+        blockMissed.classList.remove('hidden');
+        blockCompleted.classList.add('hidden');
+      } else {
+        btnYes.className = 'py-3 px-2 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-emerald-500 font-bold text-xs text-slate-200 flex flex-col items-center gap-1 transition-all';
+        btnNo.className = 'py-3 px-2 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-rose-500 font-bold text-xs text-slate-200 flex flex-col items-center gap-1 transition-all';
+        blockCompleted.classList.add('hidden');
+        blockMissed.classList.add('hidden');
+      }
+    }
+
+    function setQuickReason(text) {
+      document.getElementById('customReasonInput').value = text;
+      showToast('Причина выбрана', text);
+    }
+
+    /**
+     * Resets/clears this specific day:
+     * - Removes manual muscle override
+     * - Removes completed/missed log
+     * - Returns day to the original default automatic calculation
+     */
+    function clearDaySelection() {
+      if (!currentModalDateKey) return;
+
+      delete logs[currentModalDateKey];
+      delete overrides[currentModalDateKey];
+
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+      localStorage.setItem(STORAGE_KEY_OVERRIDES, JSON.stringify(overrides));
+
+      closeCheckInModal();
+      renderApp();
+      showToast('Выбор снят', 'День сброшен к базовому расписанию');
+    }
+
+    function saveCheckInEntry() {
+      if (!currentModalDateKey) return;
+
+      // 1. Save or delete custom muscle override
+      if (modalSelectedMuscle) {
+        overrides[currentModalDateKey] = {
+          muscle: modalSelectedMuscle,
+          type: modalSelectedLoad || 'Рабочая'
+        };
+      }
+      localStorage.setItem(STORAGE_KEY_OVERRIDES, JSON.stringify(overrides));
+
+      // 2. Save log status (completed vs missed) if selected
+      if (modalSelectedStatus === true) {
+        logs[currentModalDateKey] = {
+          status: 'completed',
+          note: document.getElementById('completedNotesInput').value.trim(),
+          timestamp: Date.now()
+        };
+      } else if (modalSelectedStatus === false) {
+        const reasonInput = document.getElementById('customReasonInput').value.trim();
+        logs[currentModalDateKey] = {
+          status: 'missed',
+          reason: reasonInput || 'Не указана',
+          timestamp: Date.now()
+        };
+      }
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+
+      closeCheckInModal();
+      renderApp();
+      showToast('Сохранено', 'Данные дня обновлены');
+    }
+
+    /* ==========================================================================
+       6. TABS & SETTINGS
+       ========================================================================== */
+    function switchTab(tab) {
+      document.getElementById('tab-today').classList.toggle('hidden', tab !== 'today');
+      document.getElementById('tab-calendar').classList.toggle('hidden', tab !== 'calendar');
+      document.getElementById('tab-settings').classList.toggle('hidden', tab !== 'settings');
+
+      document.getElementById('nav-today').className = tab === 'today' ? 'flex flex-col items-center gap-1 py-1 text-sky-400' : 'flex flex-col items-center gap-1 py-1 text-slate-400';
+      document.getElementById('nav-calendar').className = tab === 'calendar' ? 'flex flex-col items-center gap-1 py-1 text-sky-400' : 'flex flex-col items-center gap-1 py-1 text-slate-400';
+      document.getElementById('nav-settings').className = tab === 'settings' ? 'flex flex-col items-center gap-1 py-1 text-sky-400' : 'flex flex-col items-center gap-1 py-1 text-slate-400';
+
+      if (tab === 'calendar') {
+        renderCalendar();
+        renderMonthStats();
+      }
+      lucide.createIcons();
+    }
+
+    function saveNewStartDate(val) {
+      if (!val) return;
+      startDate = val;
+      localStorage.setItem(STORAGE_KEY_START, startDate);
+      renderApp();
+      showToast('Дата старта изменена', `Цикл пересчитан с ${val}`);
+    }
+
+    function exportData() {
+      const data = { startDate, logs, overrides };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PulseFit_Backup_${getTodayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Экспорт готов', 'Файл сохранен');
+    }
+
+    function resetAllData() {
+      const confirmed = window.confirm ? window.confirm('Точно сбросить все тренировки и настройки?') : true;
+      if (confirmed) {
+        localStorage.removeItem(STORAGE_KEY_LOGS);
+        localStorage.removeItem(STORAGE_KEY_OVERRIDES);
+        localStorage.removeItem(STORAGE_KEY_START);
+        logs = {};
+        overrides = {};
+        startDate = getTodayKey();
+        localStorage.setItem(STORAGE_KEY_START, startDate);
+        renderApp();
+        showToast('Сброс выполнен', 'База очищена');
+      }
+    }
+
+    /* ==========================================================================
+       7. NOTIFICATIONS & PWA PROMPTS
+       ========================================================================== */
+    function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('Внимание', 'Браузер не поддерживает Web Notifications');
+        return;
+      }
+      Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+          showToast('Успешно!', 'Уведомления включены на 12:00 и 22:00');
+        } else {
+          showToast('Отклонено', 'Разреши уведомления в настройках iOS');
+        }
+      });
+    }
+
+    function simulateNotification(type) {
+      const today = new Date();
+      const plan = getDayPlan(today);
+
+      if (type === '12:00') {
+        if (plan.isRest) {
+          fireNotification('PulseFit • 12:00 План', 'Сегодня день отдыха 💤 Восстанавливай мышцы!');
+        } else {
+          const w = plan.workout;
+          fireNotification('PulseFit • 12:00 Тренировка', `Сегодня по плану: ${w.icon} ${w.muscle} (${w.type.toUpperCase()})!`);
+        }
+      } else if (type === '22:00') {
+        fireNotification('PulseFit • 22:00 Отчет', 'Ты сходил сегодня на тренировку? Заполни вечерний чек-ин!');
+        openCheckInModal(getTodayKey());
+      }
+    }
+
+    function fireNotification(title, body) {
+      showToast(title, body);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body, icon: 'https://placehold.co/128x128/0284c7/ffffff?text=PF' });
+        } catch(e) {}
+      }
+    }
+
+    function showToast(title, body) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastBody').textContent = body;
+      toast.classList.remove('opacity-0', '-translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    function openPwaHelp() {
+      document.getElementById('pwaHelpModal').classList.remove('hidden');
+      document.getElementById('pwaHelpModal').classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closePwaHelp() {
+      document.getElementById('pwaHelpModal').classList.add('hidden');
+      document.getElementById('pwaHelpModal').classList.remove('flex');
+    }
+
+    function dismissBanner() {
+      document.getElementById('iosInstallBanner').classList.add('hidden');
+    }
+
+    // Auto-check for iOS standalone
+    window.addEventListener('load', () => {
+      const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+      if (!isStandalone) {
+        document.getElementById('iosInstallBanner').classList.remove('hidden');
+      }
+      document.getElementById('cycleStartDateInput').value = startDate;
+      renderApp();
+    });
+  </script>
+</body>
+</html>
